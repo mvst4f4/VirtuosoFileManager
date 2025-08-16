@@ -1,7 +1,8 @@
-﻿using System;
+﻿using MemoryVirtuosoFileManager.Models;
+using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
-using MemoryVirtuosoFileManager.Models;
 
 namespace MemoryVirtuosoFileManager.Services
 {
@@ -9,17 +10,27 @@ namespace MemoryVirtuosoFileManager.Services
     {
         public List<FileItem> ListFiles(string path)
         {
-            var files = new List<FileItem>();
+            var items = new List<FileItem>(50);
             try
             {
-                foreach (var filePath in Directory.GetFiles(path))
+                foreach (var file in Directory.GetFiles(path))
                 {
-                    var info = new FileInfo(filePath);
-                    files.Add(new FileItem(info.Name, info.Extension, info.Length.ToString()));
+                    try
+                    {
+                        var fi = new FileInfo(file);
+                        items.Add(new FileItem(fi.Name, fi.Extension, $"{fi.Length / 1024} KB", fi.FullName));
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Error listing file {file}: {ex.Message}");
+                    }
                 }
             }
-            catch { /* ignore access denied */ }
-            return files;
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Error listing files in {path}: {ex.Message}");
+            }
+            return items;
         }
     }
 }
